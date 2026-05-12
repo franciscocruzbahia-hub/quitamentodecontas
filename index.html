@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle Financeiro</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg,#1e3c72,#2a5298);
+    min-height:100vh;
+    padding:30px;
+}
+
+.container{
+    max-width:900px;
+    margin:auto;
+    background:white;
+    padding:30px;
+    border-radius:20px;
+    box-shadow:0 20px 40px rgba(0,0,0,0.2);
+}
+
+h1{
+    text-align:center;
+    margin-bottom:25px;
+    color:#1e3c72;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:2fr 1fr 1fr 1fr;
+    gap:10px;
+    margin-bottom:25px;
+}
+
+input, select, button{
+    padding:10px;
+    border-radius:8px;
+    border:1px solid #ccc;
+    font-size:14px;
+}
+
+button{
+    background:#1e3c72;
+    color:white;
+    cursor:pointer;
+    border:none;
+    transition:0.3s;
+}
+
+button:hover{
+    background:#16325c;
+}
+
+.table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+.table th{
+    background:#f4f6fb;
+    padding:12px;
+    text-align:left;
+}
+
+.table td{
+    padding:12px;
+    border-bottom:1px solid #eee;
+}
+
+.status-pago{
+    color:green;
+    font-weight:bold;
+}
+
+.status-pendente{
+    color:red;
+    font-weight:bold;
+}
+
+.actions button{
+    padding:5px 10px;
+    font-size:12px;
+}
+
+.resumo{
+    margin-top:20px;
+    display:flex;
+    justify-content:space-between;
+    font-weight:bold;
+}
+
+@media(max-width:768px){
+    .form-grid{
+        grid-template-columns:1fr;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>Controle Profissional de Contas</h1>
+
+<div class="form-grid">
+    <input type="text" id="nome" placeholder="Nome da conta">
+    <input type="number" id="vencimento" placeholder="Dia vencimento">
+    <input type="number" id="valor" placeholder="Valor (R$)">
+    <button onclick="adicionarConta()">Adicionar</button>
+</div>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Conta</th>
+            <th>Vencimento</th>
+            <th>Valor</th>
+            <th>Status</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody id="lista"></tbody>
+</table>
+
+<div class="resumo">
+    <span id="totalContas"></span>
+    <span id="totalPagar"></span>
+</div>
+
+</div>
+
+<script>
+let contas = JSON.parse(localStorage.getItem("contas_profissional")) || [];
+
+function salvar(){
+    localStorage.setItem("contas_profissional", JSON.stringify(contas));
+}
+
+function adicionarConta(){
+    const nome = document.getElementById("nome").value;
+    const vencimento = parseInt(document.getElementById("vencimento").value);
+    const valor = parseFloat(document.getElementById("valor").value);
+
+    if(!nome || !vencimento || !valor) return;
+
+    contas.push({
+        id: Date.now(),
+        nome,
+        vencimento,
+        valor,
+        pago:false
+    });
+
+    salvar();
+    render();
+
+    document.getElementById("nome").value="";
+    document.getElementById("vencimento").value="";
+    document.getElementById("valor").value="";
+}
+
+function toggleStatus(id){
+    contas = contas.map(c => c.id === id ? {...c, pago: !c.pago} : c);
+    salvar();
+    render();
+}
+
+function deletar(id){
+    contas = contas.filter(c => c.id !== id);
+    salvar();
+    render();
+}
+
+function render(){
+    const lista = document.getElementById("lista");
+    lista.innerHTML="";
+
+    contas.sort((a,b)=>a.vencimento-b.vencimento);
+
+    let total = contas.length;
+    let totalPagar = contas.filter(c=>!c.pago).reduce((acc,c)=>acc+c.valor,0);
+
+    contas.forEach(conta=>{
+        lista.innerHTML += `
+        <tr>
+            <td>${conta.nome}</td>
+            <td>Dia ${conta.vencimento}</td>
+            <td>R$ ${conta.valor.toFixed(2)}</td>
+            <td class="${conta.pago?'status-pago':'status-pendente'}">
+                ${conta.pago?'Pago':'Pendente'}
+            </td>
+            <td class="actions">
+                <button onclick="toggleStatus(${conta.id})">✔</button>
+                <button onclick="deletar(${conta.id})">🗑</button>
+            </td>
+        </tr>
+        `;
+    });
+
+    document.getElementById("totalContas").innerText = `Total de contas: ${total}`;
+    document.getElementById("totalPagar").innerText = `Total a pagar: R$ ${totalPagar.toFixed(2)}`;
+}
+
+render();
+</script>
+
+</body>
+</html>
